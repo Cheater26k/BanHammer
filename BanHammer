@@ -1,0 +1,73 @@
+local player = game.Players.LocalPlayer
+local backpack = player:WaitForChild("Backpack")
+
+local tool = Instance.new("Tool")
+tool.Name = "Ban Hammer"
+tool.TextureId = "rbxassetid://10605252"
+tool.RequiresHandle = true
+tool.CanBeDropped = false
+
+-- ВСЁ НИЖЕ — молот теперь сидит намного ниже, почти как обычный инструмент в руке
+tool.Grip = CFrame.new(0, -0.9, 0) * CFrame.Angles(0, 0, 0)
+-- ↑ -0.9 вместо -2.7 → молот значительно ниже, но всё ещё вертикально вверх
+
+local handle = Instance.new("Part")
+handle.Name = "Handle"
+handle.Size = Vector3.new(1, 5.2, 1)
+handle.Transparency = 0
+handle.CanCollide = false
+
+local mesh = Instance.new("SpecialMesh")
+mesh.MeshId = "rbxassetid://10604848"
+mesh.TextureId = "rbxassetid://10605252"
+mesh.Scale = Vector3.new(0.65, 0.65, 0.65)
+mesh.Parent = handle
+
+handle.Parent = tool
+tool.Parent = backpack
+
+local swing = Instance.new("Sound", handle)
+swing.SoundId = "rbxassetid://131961136"
+swing.Volume = 1
+
+local boom = Instance.new("Sound", handle)
+boom.SoundId = "rbxassetid://142070127"
+boom.Volume = 1.2
+
+-- Бан только вплотную (подбегаешь вплотную → жмёшь → исчезает)
+tool.Activated:Connect(function()
+    swing:Play()
+    
+    local myRoot = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+    if not myRoot then return end
+    
+    for _, p in pairs(game.Players:GetPlayers()) do
+        if p ~= player and p.Character and p.Character:FindFirstChild("HumanoidRootPart") then
+            local dist = (p.Character.HumanoidRootPart.Position - myRoot.Position).Magnitude
+            if dist <= 4 then  -- только вплотную
+                local char = p.Character
+                
+                for _, v in pairs(char:GetDescendants()) do
+                    if v:IsA("BasePart") or v:IsA("MeshPart") then
+                        v.Transparency = 1
+                    elseif v:IsA("Decal") or v:IsA("Texture") then
+                        v.Transparency = 1
+                    elseif v:IsA("ParticleEmitter") or v:IsA("Trail") then
+                        v.Enabled = false
+                    end
+                end
+                
+                local exp = Instance.new("Explosion")
+                exp.Position = char.HumanoidRootPart.Position
+                exp.BlastRadius = 40
+                exp.BlastPressure = 0
+                exp.DestroyJointRadiusPercent = 0
+                exp.Parent = workspace
+                boom:Play()
+                break
+            end
+        end
+    end
+end)
+
+print("Готово: молот теперь НИЗКО (почти как обычный инструмент), строго вертикально + бан только вплотную")
